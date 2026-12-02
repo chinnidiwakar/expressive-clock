@@ -38,11 +38,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        androidx.core.view.WindowCompat.enableEdgeToEdge(window)
         applyClockOrientationPolicy()
         startTab = intent?.getStringExtra(Notifications.EXTRA_TAB)
         navigationRequestId = savedInstanceState?.getLong("navigationRequestId") ?: 0L
-        // Edge-to-edge is enabled inside ClockTheme, where the effective dark/light state is known
-        // and the system-bar icon contrast can be set to match it.
+        // ClockTheme applies system-bar icon contrast once the effective theme is known.
         setContent { ClockApp(startTab = startTab, startRequestId = navigationRequestId) }
     }
 

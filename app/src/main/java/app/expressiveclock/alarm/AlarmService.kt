@@ -36,8 +36,9 @@ import kotlinx.coroutines.sync.withLock
  * foreground service is for. It is started from an exact alarm's broadcast, which grants the
  * temporary allowlist that makes a background start legal.
  *
- * The declared type is `mediaPlayback`, an honest description of what it does; there is no
- * alarm-specific type in the enum.
+ * Android 14+ uses `systemExempted`: this USE_EXACT_ALARM app continues user alarms
+ * and timer alerts, including vibration-only alerts. Older releases use `mediaPlayback`.
+ * The manifest selects the type through a versioned integer resource.
  *
  * ## Audio
  *
