@@ -14,8 +14,8 @@ android {
         applicationId = "app.expressiveclock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "0.1.19"
+        versionCode = 23
+        versionName = "0.1.20"
     }
 
     // Configure lazily enough for debug/tests/lint to work in contributor checkouts.
