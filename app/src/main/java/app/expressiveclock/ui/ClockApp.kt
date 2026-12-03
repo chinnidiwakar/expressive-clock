@@ -179,7 +179,7 @@ fun ClockApp(startTab: String? = null, startRequestId: Long = 0L, vm: ClockViewM
         var alarmEditorRequest by remember { mutableIntStateOf(0) }
         var showNewAlarmPicker by remember { mutableStateOf(false) }
         var showAddCitySheet by rememberSaveable { mutableStateOf(false) }
-        var selectedWorldCityZoneId by rememberSaveable { mutableStateOf<String?>(null) }
+        var selectedWorldCityId by rememberSaveable { mutableStateOf<String?>(null) }
         var alarmSelectionCount by remember { mutableIntStateOf(0) }
         var clearSelectionSignal by remember { mutableIntStateOf(0) }
         var deleteClickSignal by remember { mutableIntStateOf(0) }
@@ -408,9 +408,9 @@ fun ClockApp(startTab: String? = null, startRequestId: Long = 0L, vm: ClockViewM
                             app.expressiveclock.ui.screens.WideClockPages(
                                 worldSelected = current == Tab.WORLD,
                                 panesOnly = true,
-                                cities = cities, selectedZoneId = selectedWorldCityZoneId,
-                                onSelectCity = { selectedWorldCityZoneId = it.zone.id },
-                                onShowLocalTime = { selectedWorldCityZoneId = null },
+                                cities = cities, selectedCityId = selectedWorldCityId,
+                                onSelectCity = { selectedWorldCityId = it.id },
+                                onShowLocalTime = { selectedWorldCityId = null },
                                 // Give the existing progressive edge blur room to taper the scrolling
                                 // cards before the pane boundary; keep the editor outside that layer.
                                 alarmContent = { alarmCards(it, true, PaddingValues(top = 8.dp, bottom = 64.dp)) },
@@ -421,9 +421,9 @@ fun ClockApp(startTab: String? = null, startRequestId: Long = 0L, vm: ClockViewM
                             val phoneTab = current
                             androidx.compose.runtime.key(phoneTab) {
                                 if (phoneTab == Tab.WORLD) app.expressiveclock.ui.screens.WorldClockPanel(
-                                    flatPortrait = true, cities = cities, selectedZoneId = selectedWorldCityZoneId,
-                                    onSelectCity = { selectedWorldCityZoneId = it.zone.id },
-                                    onShowLocalTime = { selectedWorldCityZoneId = null }, modifier = Modifier.padding(body))
+                                    flatPortrait = true, cities = cities, selectedCityId = selectedWorldCityId,
+                                    onSelectCity = { selectedWorldCityId = it.id },
+                                    onShowLocalTime = { selectedWorldCityId = null }, modifier = Modifier.padding(body))
                                 else alarmCards(Modifier, false, PaddingValues(start = 16.dp, end = 16.dp,
                                     top = padding.calculateTopPadding(), bottom = underDock))
                             }
@@ -501,9 +501,9 @@ fun ClockApp(startTab: String? = null, startRequestId: Long = 0L, vm: ClockViewM
                     worldSelected = pagerState.currentPage >= Tab.WORLD.ordinal,
                     clockOnly = true,
                     clockProgress = { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) },
-                    cities = cities, selectedZoneId = selectedWorldCityZoneId,
-                    onSelectCity = { selectedWorldCityZoneId = it.zone.id },
-                    onShowLocalTime = { selectedWorldCityZoneId = null },
+                    cities = cities, selectedCityId = selectedWorldCityId,
+                    onSelectCity = { selectedWorldCityId = it.id },
+                    onShowLocalTime = { selectedWorldCityId = null },
                     alarmContent = {}, showAlarmEditor = false, alarmEditor = {},
                     modifier = Modifier.graphicsLayer {
                         val page = pagerState.currentPage + pagerState.currentPageOffsetFraction
@@ -596,7 +596,7 @@ fun ClockApp(startTab: String? = null, startRequestId: Long = 0L, vm: ClockViewM
                 nowUtcMillis = System.currentTimeMillis(),
                 onAdd = { city: WorldCity ->
                     vm.addCity(city)
-                    selectedWorldCityZoneId = city.zone.id
+                    selectedWorldCityId = city.id
                 },
                 onDismiss = { showAddCitySheet = false },
             )

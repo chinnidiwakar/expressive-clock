@@ -97,7 +97,7 @@ class ClockStore(private val context: Context) {
     suspend fun updateCities(transform: (List<WorldCity>) -> List<WorldCity>) {
         context.unlockedPrefs().edit { p ->
             val current = p[KEY_CITIES]?.let(::parseCities) ?: SEED_CITIES
-            p[KEY_CITIES] = encodeCities(transform(current).distinctBy { it.zone.id })
+            p[KEY_CITIES] = encodeCities(transform(current))
         }
     }
 
@@ -467,18 +467,22 @@ private fun parseWidgetConfig(s: String): WidgetConfig = runCatching {
     )
 }.getOrDefault(WidgetConfig())
 
-private fun encodeCities(list: List<WorldCity>) = JSONArray().apply {
-    list.forEach {
-        put(JSONObject().put("zone", it.zone.id).put("city", it.city).put("region", it.region))
+internal fun encodeCities(list: List<WorldCity>) = JSONArray().apply {
+    list.distinctBy { it.id }.forEach {
+        put(JSONObject().put("zone", it.zone.id).put("city", it.city).put("region", it.region)
+            .put("catalogueId", it.catalogueId).put("latitude", it.latitude).put("longitude", it.longitude))
     }
 }.toString()
 
-private fun parseCities(s: String): List<WorldCity> = runCatching {
+internal fun parseCities(s: String): List<WorldCity> = runCatching {
     val arr = JSONArray(s)
     (0 until arr.length()).mapNotNull { i ->
         val o = arr.getJSONObject(i)
         // A zone id can vanish between tzdb releases; drop the row rather than the whole list.
-        runCatching { WorldCity(ZoneId.of(o.getString("zone")), o.getString("city"), o.getString("region")) }
+        runCatching { WorldCity(ZoneId.of(o.getString("zone")), o.getString("city"), o.getString("region"),
+            o.optString("catalogueId").takeIf { it.isNotBlank() && it != "null" },
+            o.optDouble("latitude").takeIf { it.isFinite() && it in -90.0..90.0 },
+            o.optDouble("longitude").takeIf { it.isFinite() && it in -180.0..180.0 }) }
             .getOrNull()
     }
 }.getOrDefault(emptyList())

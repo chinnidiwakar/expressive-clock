@@ -108,7 +108,17 @@ data class WorldCity(
     val zone: ZoneId,
     val city: String,
     val region: String,
+    val catalogueId: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) {
+    /** Legacy rows keep a deterministic identity without requiring a destructive migration. */
+    val id: String get() = catalogueId ?: "${zone.id}|$city|$region"
+
+    fun sameLocation(other: WorldCity): Boolean =
+        if (catalogueId != null && other.catalogueId != null) catalogueId == other.catalogueId
+        else normalizeCitySearch(city) == normalizeCitySearch(other.city) && zone.rules == other.zone.rules
+
     fun timeAt(nowUtcMillis: Long): ZonedDateTime =
         java.time.Instant.ofEpochMilli(nowUtcMillis).atZone(zone)
 

@@ -112,7 +112,7 @@ fun WorldClockScreen(
                     .aspectRatio(1f),
             )
         }
-        items(cities, key = { it.zone.id }) { city ->
+        items(cities, key = { it.id }) { city ->
             CityRow(
                 city = city,
                 home = home,
@@ -250,7 +250,7 @@ private fun CityRow(
     // fires `onDismiss` on its first composition, deleting the row the instant it returns. The
     // symptom is baffling from the outside: the store logs the city restored and the screen stays
     // empty. Swipe offset is transient gesture state and has no business outliving the row.
-    val state = remember(city.zone.id) {
+    val state = remember(city.id) {
         SwipeToDismissBoxState(
             initialValue = SwipeToDismissBoxValue.Settled,
             positionalThreshold = { distance: Float -> distance * 0.5f },

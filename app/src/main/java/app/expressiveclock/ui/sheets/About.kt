@@ -136,6 +136,10 @@ private enum class AboutPage(val title: String, val body: List<String>) {
     LICENCES(
         "Licences",
         listOf(
+            "World Clock city data © GeoNames (geonames.org), licensed under Creative Commons " +
+                "Attribution 4.0 (creativecommons.org/licenses/by/4.0/). The cities15000 dataset " +
+                "is filtered and reformatted for offline search, with alternate names, country " +
+                "and administrative labels. It covers major cities and capitals, not every town.",
             "This app's own code is MIT licensed. The bundled fonts are not; they are under the " +
                 "SIL Open Font License 1.1, reproduced in full at openfontlicense.org.",
             "Google Sans Flex. Copyright 2015 Google LLC. SIL Open Font License 1.1. Modified: " +
