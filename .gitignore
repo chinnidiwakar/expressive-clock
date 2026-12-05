@@ -21,3 +21,5 @@ app/keystore/
 app/release/
 **/__pycache__/
 *.pyc
+keystore.properties
+*.jks

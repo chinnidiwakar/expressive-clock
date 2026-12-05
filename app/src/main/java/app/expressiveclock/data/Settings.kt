@@ -45,7 +45,18 @@ data class TimerSettings(
     val presets: List<Int> = DEFAULT_TIMER_PRESETS,
 )
 
-val DEFAULT_TIMER_PRESETS: List<Int> = listOf(60, 120, 300, 600)
+val DEFAULT_TIMER_PRESETS: List<Int> = listOf(
+    60,     // 1 min
+    120,    // 2 min
+    180,    // 3 min
+    300,    // 5 min
+    600,    // 10 min
+    900,    // 15 min
+    1200,   // 20 min
+    1500,   // 25 min
+    1800,   // 30 min
+    3600    // 60 min
+)
 const val SILENT = "silent"
 
 fun formatPresetLabel(seconds: Int): String = when {
