@@ -1,5 +1,8 @@
 package app.expressiveclock.ui.sheets
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -12,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.expressiveclock.core.Alarm
+import app.expressiveclock.core.dateIssue
 import app.expressiveclock.data.WeekStart
 import app.expressiveclock.data.order
 import kotlinx.coroutines.launch
@@ -25,6 +29,7 @@ fun AlarmEditSheet(
     onDismiss: () -> Unit,
     onSave: (Alarm) -> Unit,
     onDelete: ((Long) -> Unit)?,
+    onCancelStarted: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -36,7 +41,10 @@ fun AlarmEditSheet(
     var pm by rememberSaveable(initial.id) { mutableStateOf(initial.time.hour >= 12) }
     var editingHour by rememberSaveable(initial.id) { mutableStateOf(true) }
     var label by rememberSaveable(initial.id) { mutableStateOf(initial.label) }
-    var days by remember(initial.id) { mutableStateOf(initial.days) }
+    var dayMask by rememberSaveable(initial.id) { androidx.compose.runtime.mutableIntStateOf(initial.days.fold(0) { mask, d -> mask or (1 shl d.ordinal) }) }
+    val days = java.time.DayOfWeek.entries.filter { dayMask and (1 shl it.ordinal) != 0 }.toSet()
+    var dateText by rememberSaveable(initial.id) { mutableStateOf(initial.specificDate?.toString() ?: initial.invalidSpecificDate) }
+    val specificDate = dateText?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
     var vibrate by rememberSaveable(initial.id) { mutableStateOf(initial.vibrate) }
     var soundUri by rememberSaveable(initial.id) { mutableStateOf(initial.soundUri) }
 
@@ -51,10 +59,16 @@ fun AlarmEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        modifier = Modifier.alarmEditorImeLift(),
+        contentWindowInsets = { WindowInsets.navigationBars },
         shape = AlarmSheetShape,
-        dragHandle = { AlarmEditorDragHandle() },
+        // Keep the large alarm numerals visually subordinate to the editor.
+        scrimColor = androidx.compose.material3.MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+        dragHandle = null,
         containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
     ) {
+        val dismissKeyboard = rememberAlarmKeyboardDismissal()
+        AlarmEditorDragHandle(sheetState, onDismiss)
         AlarmPickerSheetContent(
             modal = true,
             title = "Edit Alarm",
@@ -68,20 +82,31 @@ fun AlarmEditSheet(
             weekOrder = weekStart.order(systemFirstDay()),
             vibrate = vibrate,
             soundLabel = soundLabel,
+            specificDate = specificDate,
+            invalidSpecificDate = dateText != null && specificDate == null,
+            onSpecificDateChange = { date ->
+                dateText = date?.toString()
+                if (date != null || initial.hasSpecificDate) dayMask = 0
+            },
             showDelete = onDelete != null,
             onHourChange = { hour = it },
             onMinuteChange = { minute = it },
             onPmChange = { pm = it },
             onEditingHourChange = { editingHour = it },
             onLabelChange = { label = it },
-            onToggleDay = { day -> days = if (day in days) days - day else days + day },
+            onToggleDay = { day ->
+                dayMask = if (dateText != null) (1 shl day.ordinal) else dayMask xor (1 shl day.ordinal)
+                dateText = null
+            },
             onVibrateChange = { vibrate = it },
             onSoundClick = openSoundSelector,
             onCancel = {
+                // Clear the card marker immediately, while retaining this sheet until hide ends.
+                onCancelStarted()
                 scope.launch {
+                    dismissKeyboard()
                     sheetState.hide()
-                }.invokeOnCompletion {
-                    onDismiss()
+                    if (!sheetState.isVisible) onDismiss()
                 }
             },
             onSave = {
@@ -90,14 +115,14 @@ fun AlarmEditSheet(
                     time = LocalTime.of(saveHour, minute),
                     label = label.trim(),
                     days = days,
+                    specificDate = specificDate,
+                    invalidSpecificDate = dateText?.takeIf { specificDate == null },
                     enabled = true,
                     vibrate = vibrate,
                     soundUri = soundUri,
                 )
-                scope.launch {
-                    sheetState.hide()
-                }.invokeOnCompletion {
-                    onSave(updated)
+                if (updated.dateIssue(java.time.ZonedDateTime.now()) == null) {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onSave(updated) }
                 }
             },
             onDelete = {

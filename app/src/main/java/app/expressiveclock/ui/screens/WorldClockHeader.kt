@@ -123,7 +123,7 @@ internal fun WorldClockHeader(city: WorldCity, now: Long, dialSize: Dp, collapse
             modifier = Modifier.fillMaxWidth().offset {
                 val y = (dialSize + 32.dp) * (1f - collapse) + (digitalInk + 28.dp) * collapse
                 IntOffset(0, with(headerDensity) { y.roundToPx() })
-            }, selectionKey = city.zone.id, progressiveBlur = true)
+            }, selectionKey = city.id, progressiveBlur = true)
         Column(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 8.dp + dialSize * .5f * (1f - collapse))
             .graphicsLayer { alpha = digitalAlpha }
             .then(if (digitalAlpha < .5f) Modifier.clearAndSetSemantics {} else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -132,7 +132,7 @@ internal fun WorldClockHeader(city: WorldCity, now: Long, dialSize: Dp, collapse
                 val hours = local.format(DateTimeFormatter.ofPattern(if (use24h) "HH" else "hh"))
                 val remainder = local.format(DateTimeFormatter.ofPattern(":mm:ss"))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    WorldClockDigitalReadout(hours + remainder, city.zone.id,
+                    WorldClockDigitalReadout(hours + remainder, city.id,
                         foreground, primary, modifier = Modifier.weight(1f))
                     if (!use24h) Text(local.format(DateTimeFormatter.ofPattern("a", locale)),
                         style = WorldClockType.secondary(14.sp), color = foreground)

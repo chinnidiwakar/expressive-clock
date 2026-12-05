@@ -33,27 +33,18 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import app.expressiveclock.core.WorldCity
+import app.expressiveclock.core.CatalogueCity
+import app.expressiveclock.core.searchCityCatalogue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-// A preference order over real tzdb records, not a second database or synthetic search results.
-private val suggestedZones = listOf("Europe/London", "Asia/Tokyo", "America/New_York", "Europe/Paris",
-    "Asia/Singapore", "Australia/Sydney", "America/Los_Angeles", "Asia/Dubai")
-
-internal fun locationChoices(all: List<WorldCity>, taken: Set<String>, query: String): List<WorldCity> {
-    val available = all.filterNot { it.zone.id in taken }
-    val q = query.trim().lowercase(Locale.ROOT)
-    return if (q.isEmpty()) available.sortedBy {
-        suggestedZones.indexOf(it.zone.id).let { rank -> if (rank < 0) Int.MAX_VALUE else rank }
-    }.take(6) else available.filter {
-        it.city.lowercase(Locale.ROOT).contains(q) || it.region.lowercase(Locale.ROOT).contains(q) ||
-            it.zone.id.lowercase(Locale.ROOT).contains(q)
-    }.take(200)
-}
 
 /** One adaptive modal presentation for phones and wide windows; city data stays entirely offline. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,12 +55,20 @@ fun AddCitySheet(existing: List<WorldCity>, nowUtcMillis: Long,
     var focused by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
-    val taken = remember(existing) { existing.map { it.zone.id }.toSet() + ZoneId.systemDefault().id }
-    val all = remember {
-        ZoneId.getAvailableZoneIds().filter { "/" in it && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
-            .map(::prettify).sortedBy { it.city.lowercase(Locale.ROOT) }
+    val context = LocalContext.current
+    var all by remember { mutableStateOf<List<CatalogueCity>?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try { all = OfflineCityCatalogue.load(context.assets) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { loadFailed = true }
     }
-    val results = remember(query, taken, all) { locationChoices(all, taken, query) }
+    val results by produceState<List<WorldCity>>(emptyList(), query, existing, all) {
+        value = emptyList()
+        value = withContext(Dispatchers.Default) {
+            searchCityCatalogue(all.orEmpty(), existing, query)
+        }
+    }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -93,7 +92,7 @@ fun AddCitySheet(existing: List<WorldCity>, nowUtcMillis: Long,
     }
     fun dismiss(add: WorldCity? = null) {
         if (closing) return
-        if (add != null && add.zone.id in taken) return
+        if (add != null && existing.any { it.sameLocation(add) }) return
         closing = true
         focus.clearFocus(); keyboard?.hide()
         scope.launch {
@@ -110,21 +109,20 @@ fun AddCitySheet(existing: List<WorldCity>, nowUtcMillis: Long,
         if (focused) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
         tween(180), label = "locationSearchFocus")
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet,
-        shape = AlarmSheetShape, dragHandle = {
-            Box(Modifier.pointerInput(Unit) {
-                // Observe without consuming: Material still owns the drag and settling gesture.
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    var travel = 0f
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        travel += event.changes.firstOrNull()?.positionChange()?.y ?: 0f
-                        if (travel < -viewConfiguration.touchSlop) searching = true
-                    } while (event.changes.any { it.pressed })
-                }
-            }) { AlarmEditorDragHandle() }
-        },
+        shape = AlarmSheetShape, dragHandle = null,
         containerColor = MaterialTheme.colorScheme.surface) {
+        SheetDragHandle(sheet, onDismiss, compact = true, modifier = Modifier.pointerInput(Unit) {
+            // Observe without consuming: Material still owns the drag and settling gesture.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                var travel = 0f
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    travel += event.changes.firstOrNull()?.positionChange()?.y ?: 0f
+                    if (travel < -viewConfiguration.touchSlop) searching = true
+                } while (event.changes.any { it.pressed })
+            }
+        })
         Column(Modifier.fillMaxWidth().height(expandedHeight).navigationBarsPadding()) {
             SelectionSheetHeader("Add Location", onCancel = { dismiss() })
             TextField(value = query, onValueChange = { query = it; searching = true },
@@ -151,14 +149,14 @@ fun AddCitySheet(existing: List<WorldCity>, nowUtcMillis: Long,
                 if (results.isEmpty()) item {
                     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (query.isBlank()) "You're up to date" else "No matching cities",
+                        Text(if (loadFailed) "Couldn’t load cities" else if (all == null) "Loading cities…" else if (query.isBlank()) "You're up to date" else "No matching cities",
                             style = MaterialTheme.typography.titleMedium)
-                        Text(if (query.isBlank()) "Your saved locations are excluded from suggestions."
-                            else "Try a different city, region or timezone name.",
+                        Text(if (loadFailed) "Close this sheet and try again." else if (all == null) "Preparing the offline city list." else if (query.isBlank()) "Your saved locations are excluded from suggestions."
+                            else "Search major cities, capitals or countries. Smaller towns may not be included.",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                items(results, key = { it.zone.id }) { city ->
+                items(results, key = { it.id }) { city ->
                     ListItem(headlineContent = { Text(city.city) }, supportingContent = { Text(city.region) },
                         leadingContent = { Icon(Icons.Outlined.LocationOn, contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary) },
@@ -176,10 +174,10 @@ private fun localTime(zone: ZoneId, nowUtcMillis: Long): String =
     ZonedDateTime.ofInstant(Instant.ofEpochMilli(nowUtcMillis), zone)
         .format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
 
-/** Platform tzdb names preserve multi-segment regions without a separate city database. */
+
+/** Local-clock fallback retains the platform timezone label without requiring a location permission. */
 internal fun prettify(id: String): WorldCity {
-    val parts = id.split("/")
-    val city = parts.last().replace('_', ' ')
-    val region = if (parts.size == 3) parts[1].replace('_', ' ') else parts.first().replace('_', ' ')
-    return WorldCity(ZoneId.of(id), city, region)
+    val parts = id.split('/')
+    return WorldCity(ZoneId.of(id), parts.last().replace('_', ' '),
+        (if (parts.size == 3) parts[1] else parts.first()).replace('_', ' '))
 }
