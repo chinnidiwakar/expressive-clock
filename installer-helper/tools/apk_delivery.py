@@ -14,7 +14,7 @@ import tempfile
 import time
 import zipfile
 
-REPO = "samuelbeckman/expressive-clock"
+REPO = "chinnidiwakar/expressive-clock"
 WORKFLOW = "local-debug-apk.yml"
 SPOOL = Path.home() / ".local/state/expressive-clock/apk-delivery"
 

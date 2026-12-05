@@ -3,13 +3,13 @@ import base64
 import json
 from pathlib import Path
 
-REPO = 'samuelbeckman/expressive-clock'
+REPO = 'chinnidiwakar/expressive-clock'
 WORKFLOW = '.github/workflows/local-debug-apk.yml'
 
 
 def inspect(api, root):
     repo = api(f'repos/{REPO}')
-    if repo.get('owner', {}).get('login') != 'samuelbeckman':
+    if repo.get('owner', {}).get('login') != 'chinnidiwakar':
         raise ValueError('Unexpected repository identity or visibility')
     if repo.get('private') is not True:
         config_path=Path.home()/'.local/state/expressive-clock/delivery-config.json'
@@ -19,7 +19,7 @@ def inspect(api, root):
     # Personal repository runners have no workflow-scoped runner groups. Only proceed in this
     # owner-only repo with exactly the reviewed dispatch-only workflow; do not silently relax it.
     collaborators = api(f'repos/{REPO}/collaborators?per_page=100')
-    if len(collaborators) >= 100 or any(c.get('login') != 'samuelbeckman' for c in collaborators):
+    if len(collaborators) >= 100 or any(c.get('login') != 'chinnidiwakar' for c in collaborators):
         raise ValueError('Runner activation requires review of repository collaborators')
     workflows = api(f'repos/{REPO}/actions/workflows?per_page=100')
     active = [w for w in workflows.get('workflows', []) if w.get('state') == 'active']

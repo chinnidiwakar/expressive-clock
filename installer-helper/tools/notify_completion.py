@@ -79,21 +79,11 @@ def send(args, state=STATE, opener=urllib.request.urlopen):
                 payload["title"] = "Expressive Clock — Local APK Ready"
                 payload["message"] += " Remote download unavailable; GitHub setup/upload verification incomplete."
                 print(f"APK upload unavailable ({type(error).__name__}); sending local-only completion", file=sys.stderr)
-        request = urllib.request.Request("https://ntfy.sh", data=json.dumps(payload).encode(),
-                                         headers={"Content-Type": "application/json", **({"Authorization":"Bearer "+config['publish_token']} if config.get('publish_token') else {})}, method="POST")
-        try:
-            with opener(request, timeout=10) as response:
-                status = response.status
-                result = json.loads(response.read(65536))
-            if not 200 <= status < 300 or result.get("event") != "message" or not result.get("id"):
-                raise ValueError("Unexpected publish response")
-            marker.write_text(json.dumps({"outcome": "accepted", "http": status, "id": result["id"]}))
-            print(f"ntfy: HTTP {status}; accepted message id={result['id']}")
-        except Exception as error:
-            marker.write_text(json.dumps({"outcome": "delivery-unconfirmed", "error": type(error).__name__}))
-            print(f"ntfy: delivery unconfirmed ({type(error).__name__}); development result unchanged", file=sys.stderr)
+        # External ntfy publishing removed; record outcome locally
+        marker.write_text(json.dumps({"outcome": "local-recorded", "title": payload.get("title"), "message": payload.get("message")}))
+        print(f"completion: {payload.get('title')} - {payload.get('message')}")
     except Exception as error:
-        print(f"ntfy: skipped ({type(error).__name__}); check setup/status arguments", file=sys.stderr)
+        print(f"notification skipped ({type(error).__name__}); check setup/status arguments", file=sys.stderr)
 
 
 def main():

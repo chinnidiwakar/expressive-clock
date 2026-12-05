@@ -3,9 +3,7 @@ package app.expressiveclock.ui.theme
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalTonalElevationEnabled
@@ -68,19 +66,17 @@ fun ClockTheme(
     val scheme = remember(base, amoled) { if (amoled) base.toAmoledBlack() else base }
 
     val activity = LocalActivity.current as? ComponentActivity
-    // AndroidX keeps its first configuration listener. Its detector must read the latest
-    // app override, not capture the system/default theme from before DataStore loads.
     val currentDark = rememberUpdatedState(dark)
     LaunchedEffect(dark, activity) {
-        val bar = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) {
-            currentDark.value
-        }
-        activity?.enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
         activity?.window?.let { window ->
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            window.navigationBarColor = AndroidColor.TRANSPARENT
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isNavigationBarContrastEnforced = false
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+            // Preserve transparent three-button navigation on Android 10–14.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                @Suppress("DEPRECATION")
                 window.navigationBarDividerColor = AndroidColor.TRANSPARENT
             }
         }

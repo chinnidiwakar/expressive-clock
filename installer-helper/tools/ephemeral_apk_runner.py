@@ -27,12 +27,12 @@ def runner(build_id, api):
         folder=Path(temp)/'runner';shutil.copytree(distribution,folder)
         process=None
         try:
-            token=api('repos/samuelbeckman/expressive-clock/actions/runners/registration-token','-X','POST')['token']
+            token=api('repos/chinnidiwakar/expressive-clock/actions/runners/registration-token','-X','POST')['token']
             # Do not forward the coding session's GitHub/API credentials into Actions jobs.
             safe_env={key:os.environ[key] for key in ('PATH','HOME','USER','LOGNAME','SHELL','LANG','LC_ALL','TMPDIR') if key in os.environ}
             env=safe_env.copy();env['ACTIONS_RUNNER_INPUT_TOKEN']=token
             result=subprocess.run(['./config.sh','--unattended','--ephemeral','--disableupdate',
-                '--url','https://github.com/samuelbeckman/expressive-clock','--name',name,
+                '--url','https://github.com/chinnidiwakar/expressive-clock','--name',name,
                 '--no-default-labels','--labels',name,'--work','_work'],cwd=folder,env=env,
                 stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60)
             del env['ACTIONS_RUNNER_INPUT_TOKEN'];del token
@@ -50,9 +50,9 @@ def runner(build_id, api):
                 except ProcessLookupError:pass
             # Successful ephemeral runners deregister themselves. Also remove idle/failed registrations.
             try:
-                registrations=api('repos/samuelbeckman/expressive-clock/actions/runners?per_page=100')
+                registrations=api('repos/chinnidiwakar/expressive-clock/actions/runners?per_page=100')
                 for item in registrations.get('runners',[]):
                     if item.get('name')==name:
-                        api(f"repos/samuelbeckman/expressive-clock/actions/runners/{item['id']}",'-X','DELETE')
+                        api(f"repos/chinnidiwakar/expressive-clock/actions/runners/{item['id']}",'-X','DELETE')
             except Exception:
                 print('Runner cleanup could not be confirmed; check the repository Actions runner list')

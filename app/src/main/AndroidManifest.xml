@@ -24,15 +24,12 @@
 
     <!-- The ringer: looping audio and a repeating waveform with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Puts the dismiss screen in front of a locked phone. Degrades to a heads-up banner. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-
-    <!-- System overlay permission for active Timer/Stopwatch Dynamic Island capsule. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Battery optimization exemption for background timers and alarms. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -64,6 +61,20 @@
             android:icon="@mipmap/ic_launcher_launcher"
             android:roundIcon="@mipmap/ic_launcher_launcher"
             android:label="@string/launcher_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ShortLauncherActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_launcher"
+            android:roundIcon="@mipmap/ic_launcher_launcher"
+            android:label="@string/launcher_name_short"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -115,19 +126,7 @@
         <service
             android:name=".alarm.AlarmService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
-        <service
-            android:name=".overlay.OverlayAccessibilityService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
+            android:foregroundServiceType="@integer/alarm_foreground_service_type" />
 
         <receiver
             android:name=".alarm.BootReceiver"
@@ -136,8 +135,8 @@
             <intent-filter>
                 <!--
                   All mean the same thing to this app: every AlarmManager entry it owns is now
-                  gone or wrong. LOCKED_BOOT_COMPLETED as well as BOOT_COMPLETED so an alarm can be
-                  rearmed before the user has unlocked after a reboot.
+                  gone or wrong. LOCKED_BOOT_COMPLETED starts the process without reading credential storage.
+                  BOOT_COMPLETED and the registered USER_UNLOCKED callback restore after unlock.
                 -->
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />

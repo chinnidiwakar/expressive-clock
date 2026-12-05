@@ -7,8 +7,8 @@ import delivery_preflight as policy
 
 class PreflightTest(unittest.TestCase):
     def replies(self, content=b'reviewed'):
-        return [dict(private=True,owner={'login':'samuelbeckman'},default_branch='main'),
-            [{'login':'samuelbeckman'}],dict(total_count=1,workflows=[dict(state='active',path=policy.WORKFLOW)]),
+        return [dict(private=True,owner={'login':'chinnidiwakar'},default_branch='main'),
+            [{'login':'chinnidiwakar'}],dict(total_count=1,workflows=[dict(state='active',path=policy.WORKFLOW)]),
             {'commit':{'sha':'1'*40}},dict(encoding='base64',content=base64.b64encode(content).decode())]+[{'workflow_runs':[]} for _ in range(5)]
     def inspect(self,replies):
         with tempfile.TemporaryDirectory() as d:

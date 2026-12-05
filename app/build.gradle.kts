@@ -14,8 +14,8 @@ android {
         applicationId = "app.expressiveclock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.1.13"
+        versionCode = 24
+        versionName = "0.1.21"
     }
 
     // Configure lazily enough for debug/tests/lint to work in contributor checkouts.
@@ -120,6 +120,11 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        implementation("androidx.fragment:fragment:1.9.1") {
+            because("Play in-app updates transitively requests Fragment 1.1.0, flagged as outdated by Play Console")
+        }
+    }
     implementation(platform(libs.androidx.compose.bom))
 
     implementation(libs.androidx.material3)
@@ -142,6 +147,8 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    // Real JSON codec for persistence regression tests; Android unit-test stubs are no-ops.
+    testImplementation("org.json:json:20240303")
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.androidx.test.core)
