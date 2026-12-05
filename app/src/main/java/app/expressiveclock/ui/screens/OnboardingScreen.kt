@@ -122,13 +122,11 @@ fun OnboardingScreen(
     var isNotificationsGranted by remember { mutableStateOf(checkNotificationsGranted(context)) }
     var isFullScreenIntentGranted by remember { mutableStateOf(checkFullScreenIntentGranted(context)) }
     var isBackgroundGranted by remember { mutableStateOf(checkBackgroundGranted(context)) }
-    var isAccessibilityGranted by remember { mutableStateOf(checkAccessibilityGranted(context)) }
 
     fun refreshStates() {
         isNotificationsGranted = checkNotificationsGranted(context)
         isFullScreenIntentGranted = checkFullScreenIntentGranted(context)
         isBackgroundGranted = checkBackgroundGranted(context)
-        isAccessibilityGranted = checkAccessibilityGranted(context)
     }
 
     // Auto-refresh permission statuses whenever returning to app from Android Settings
@@ -268,28 +266,6 @@ fun OnboardingScreen(
             },
         )
 
-        Spacer(Modifier.height(14.dp))
-
-        // Card 4: Accessibility (optional)
-        OnboardingSetupCard(
-            title = "Accessibility (optional)",
-            description = "Enable the Dynamic Island to show active timers and stopwatch controls over other apps, with interactive controls (e.g. pause, lap, dismiss). No personal data or screen content is read or collected.",
-            icon = Icons.Outlined.AccessibilityNew,
-            iconBgColor = Color(0xFFD7E3FF),
-            iconTintColor = Color(0xFF13428B),
-            buttonBgColor = Color(0xFFD7E3FF),
-            buttonTextColor = Color(0xFF001B3F),
-            isGranted = isAccessibilityGranted,
-            onSetup = {
-                Log.d("DynamicIslandOverlay", "SETUP ACCESSIBILITY REQUEST")
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                val launched = launchIntent(context, intent)
-                if (launched) {
-                    Toast.makeText(context, "Tap Expressive Clock and turn on Accessibility.", Toast.LENGTH_LONG).show()
-                }
-            },
-        )
-
         Spacer(Modifier.height(28.dp))
 
         // Main Continue Primary Button
@@ -346,7 +322,7 @@ fun OnboardingScreen(
                 onClick = {
                     val intent = Intent(
                         Intent.ACTION_VIEW,
-                        Uri.parse("https://samuelbeckman.github.io/expressive-clock/privacy-policy.html"),
+                        Uri.parse("https://chinnidiwakar.github.io/expressive-clock/privacy-policy.html"),
                     )
                     runCatching { context.startActivity(intent) }
                 },

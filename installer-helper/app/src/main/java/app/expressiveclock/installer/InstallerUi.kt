@@ -188,7 +188,7 @@ internal fun InstallerScreen(state:UiSnapshot,initialClient:String,actions:Insta
             }
             Column(Modifier.weight(1f)) {
                 Text(if(connected)"GitHub connected" else "Connect your builds",style=MaterialTheme.typography.titleMedium)
-                Text(if(connected)"samuelbeckman / expressive-clock" else "Secure access to your development builds.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+                Text(if(connected)"chinnidiwakar / expressive-clock" else "Secure access to your development builds.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
             }
             Box(Modifier.size(48.dp).expressiveTouch(CircleShape,onClick=onAdvanced).semantics {
                 contentDescription="Connection settings";stateDescription=if(advanced)"Expanded" else "Collapsed"

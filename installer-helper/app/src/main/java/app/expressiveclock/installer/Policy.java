@@ -9,7 +9,7 @@ import java.util.Map;
 
 /** Pure policy: all notification input is untrusted. No arbitrary repository, URL or package. */
 public final class Policy {
-    public static final String REPO = "samuelbeckman/expressive-clock";
+    public static final String REPO = "chinnidiwakar/expressive-clock";
     public static final String PACKAGE = BuildConfig.EXPECTED_PACKAGE;
     // Public fingerprint from the existing verified Mac debug APK. Never trust a link-supplied pin.
     public static final String CERT = BuildConfig.EXPECTED_CERT;
